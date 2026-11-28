@@ -5,7 +5,6 @@ from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
-from shutil import copyfile
 from zipfile import ZIP_STORED, BadZipFile, ZipFile
 
 from PIL import Image, ImageOps
@@ -166,10 +165,6 @@ def create_archive(catalog, directory, archive_path):
     if temporary.stat().st_size > 1_000_000_000:
         raise ValueError("Image archive exceeds 1 GB")
     temporary.replace(archive_path)
-    samples = directory.parent / "sample-images"
-    samples.mkdir(parents=True, exist_ok=True)
-    for index, path in enumerate(paths[:20], start=1):
-        copyfile(path, samples / f"{index:02}.jpg")
 
 
 def main():

@@ -96,7 +96,7 @@ def test_download_counts_resume_and_archive(tmp_path):
     with ZipFile(archive_path) as archive:
         assert len(archive.namelist()) == 105
         assert all(name.startswith("images/") for name in archive.namelist())
-    assert len(list((tmp_path / "sample-images").glob("*.jpg"))) == 20
+    assert not (tmp_path / "sample-images").exists()
     restored_directory = tmp_path / "restored" / "images"
     restore_archive(
         "https://example.test/archive.zip",
