@@ -51,6 +51,62 @@ def test_unknown_parent_fails_preparation():
         init_catalog.prepare_catalog(catalog)
 
 
+def test_default_import_links_webservice_and_d3_and_revokes_key(tmp_path, monkeypatch):
+    calls = []
+    catalog = {
+        "source": {"base_url": "https://flyhouse.pl"},
+        "categories": [{"source_id": "category-1"}],
+        "products": [{"source_id": "product-1"}],
+    }
+    mappings = {"categories": {"category-1": 4}, "products": {"product-1": 12}}
+
+    def shop_command(*args, **kwargs):
+        calls.append(args[-1])
+        if args[1] == "cat":
+            return SimpleNamespace(stdout=b"public certificate")
+        if args[-1] == "--bootstrap":
+            return SimpleNamespace(
+                stdout=json.dumps(
+                    {
+                        "domain": "localhost:20443",
+                        "home": 8,
+                        "mappings": mappings,
+                    }
+                ).encode()
+            )
+        if args[-1] == "--finalize":
+            assert kwargs["input"] == json.dumps(catalog, ensure_ascii=False).encode()
+            assert catalog["products"][0]["webservice_id"] == 12
+        if args[-1] in {"--bootstrap", "--revoke"}:
+            assert kwargs["env"]["PRESTASHOP_WEBSERVICE_KEY"] == "A" * 32
+
+    def webservice(url, key, certificate):
+        assert url == "https://localhost:20443/"
+        assert key == "A" * 32
+        assert certificate.read_bytes() == b"public certificate"
+        return object()
+
+    def sync_catalog(api, catalog, images, home, previous):
+        calls.append("Webservice")
+        assert images == tmp_path / "images"
+        assert home == 8 and previous == mappings
+        catalog["categories"][0]["webservice_id"] = 4
+        catalog["products"][0]["webservice_id"] = 12
+        return {"categories": {"rejected": 0}, "products": {"rejected": 0}}
+
+    monkeypatch.setattr(init_catalog, "shop_command", shop_command)
+    monkeypatch.setattr(init_catalog, "Webservice", webservice)
+    monkeypatch.setattr(init_catalog, "sync_catalog", sync_catalog)
+    init_catalog.import_catalog(catalog, tmp_path, "A" * 32)
+    assert calls == [
+        "/etc/apache2/local-tls/localhost.crt",
+        "--bootstrap",
+        "Webservice",
+        "--finalize",
+        "--revoke",
+    ]
+
+
 def test_valid_archive_image_is_reused_and_missing_image_uses_source(
     tmp_path, monkeypatch
 ):

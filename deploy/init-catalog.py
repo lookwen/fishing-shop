@@ -1,12 +1,13 @@
-"""Prepare the scraper export and stream it to the running PrestaShop service."""
+"""Configure the Compose shop and import the catalog through PrestaShop Webservice."""
 
 import argparse
 import json
 import logging
+import os
+import secrets
 import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
 from collections import Counter
 from hashlib import sha256
@@ -16,6 +17,7 @@ from dotenv import dotenv_values
 from jsonschema.exceptions import ValidationError
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scraper"))
 
 from src.catalog import validate_catalog
@@ -29,6 +31,8 @@ from src.images import (
 )
 from src.settings import get_settings
 
+from deploy.catalog_webservice import Webservice, WebserviceError, sync_catalog
+
 RESULTS = ROOT / "scraper-results"
 CACHE = ROOT / "deploy" / "cache" / "catalog"
 LOGGER = logging.getLogger("deploy.catalog")
@@ -40,13 +44,6 @@ COMPOSE = [
     "-f",
     "deploy/compose.yaml",
 ]
-IMPORT = """
-set -eu
-stage=$(mktemp -d)
-trap 'rm -f "$stage/catalog.json" "$stage"/images/*.jpg; rmdir "$stage/images" "$stage" 2>/dev/null || true' EXIT
-tar -xf - -C "$stage"
-php /usr/local/share/fishing-shop/import-catalog.php "$stage"
-"""
 
 
 def prepare_catalog(catalog):
@@ -207,25 +204,85 @@ def prepare_images(catalog, directory, archive_url):
     return report
 
 
-def import_catalog(catalog, directory):
-    with tempfile.TemporaryFile() as payload:
-        (directory / "catalog.json").write_text(
-            json.dumps(catalog, ensure_ascii=False),
-            encoding="utf-8",
+def shop_command(*arguments, **options):
+    return subprocess.run(
+        [*COMPOSE, "exec", "-T", "--user", "www-data", *arguments],
+        cwd=ROOT,
+        check=True,
+        **options,
+    )
+
+
+def import_catalog(catalog, directory, configured_key=None):
+    key = configured_key or secrets.token_hex(16)
+    env = {**os.environ, "PRESTASHOP_WEBSERVICE_KEY": key}
+    helper = "/usr/local/share/fishing-shop/import-catalog.php"
+    source_ids = {
+        "source": catalog["source"],
+        **{
+            kind: [{"source_id": record["source_id"]} for record in catalog[kind]]
+            for kind in ("categories", "products")
+        },
+    }
+    certificate = directory / "localhost.crt"
+    certificate.write_bytes(
+        shop_command(
+            "shop",
+            "cat",
+            "/etc/apache2/local-tls/localhost.crt",
+            stdout=subprocess.PIPE,
+        ).stdout
+    )
+    bootstrap_finished = False
+    import_finished = False
+    try:
+        result = shop_command(
+            "-e",
+            "PRESTASHOP_WEBSERVICE_KEY",
+            "shop",
+            "php",
+            helper,
+            "--bootstrap",
+            env=env,
+            input=json.dumps(source_ids).encode(),
+            stdout=subprocess.PIPE,
         )
-        with tarfile.open(fileobj=payload, mode="w") as archive:
-            archive.add(directory / "catalog.json", arcname="catalog.json")
-            for product in catalog["products"]:
-                for image in product["prepared_images"]:
-                    name = image["file"]
-                    archive.add(directory / "images" / name, arcname=f"images/{name}")
-        payload.seek(0)
-        subprocess.run(
-            [*COMPOSE, "exec", "-T", "--user", "www-data", "shop", "sh", "-c", IMPORT],
-            cwd=ROOT,
-            stdin=payload,
-            check=True,
+        bootstrap_finished = True
+        target = json.loads(result.stdout)
+        api = Webservice(f"https://{target['domain']}/", key, certificate)
+        stats = sync_catalog(
+            api, catalog, directory / "images", target["home"], target["mappings"]
         )
+        if any(resource["rejected"] for resource in stats.values()):
+            raise WebserviceError(
+                "Some records were rejected. Fix the reported errors and rerun."
+            )
+        shop_command(
+            "shop",
+            "php",
+            helper,
+            "--finalize",
+            input=json.dumps(catalog, ensure_ascii=False).encode(),
+        )
+        import_finished = True
+    finally:
+        if bootstrap_finished:
+            try:
+                shop_command(
+                    "-e",
+                    "PRESTASHOP_WEBSERVICE_KEY",
+                    "shop",
+                    "php",
+                    helper,
+                    "--revoke",
+                    env=env,
+                )
+            except subprocess.CalledProcessError:
+                if import_finished:
+                    raise
+                LOGGER.error(
+                    "Could not revoke the temporary Webservice key after the failed import."
+                )
 
 
 def main():
@@ -242,19 +299,11 @@ def main():
         prepare_catalog(catalog)
         config = dotenv_values(ROOT / "deploy" / ".env", interpolate=False)
         archive_url = args.archive_url or config.get("CATALOG_IMAGES_ARCHIVE_URL")
-        subprocess.run(
-            [
-                *COMPOSE,
-                "exec",
-                "-T",
-                "--user",
-                "www-data",
-                "shop",
-                "php",
-                "/usr/local/share/fishing-shop/configure-storefront.php",
-            ],
-            cwd=ROOT,
-            check=True,
+        key = os.environ.get(
+            "PRESTASHOP_WEBSERVICE_KEY", config.get("PRESTASHOP_WEBSERVICE_KEY")
+        )
+        shop_command(
+            "shop", "php", "/usr/local/share/fishing-shop/configure-storefront.php"
         )
         CACHE.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=CACHE) as work:
@@ -274,14 +323,14 @@ def main():
                 raise ValueError(
                     f"Image requirements failed. Missing: {report['products_without_image']}"
                 )
-            import_catalog(catalog, directory)
+            import_catalog(catalog, directory, key)
     except subprocess.CalledProcessError as error:
         LOGGER.error(
             "PrestaShop command failed (exit %d). Check the output above.",
             error.returncode,
         )
         return 1
-    except (OSError, ValueError, ValidationError) as error:
+    except (OSError, ValueError, ValidationError, WebserviceError) as error:
         LOGGER.error("Catalog initialization failed: %s", error)
         return 1
     return 0

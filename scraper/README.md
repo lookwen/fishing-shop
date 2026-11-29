@@ -155,7 +155,6 @@ Wyniki:
 - `scraper-results/products.json` — dotychczasowe dane i lokalne ścieżki zdjęć.
 - `scraper-results/images-report.json` — braki i błędy; niespełnienie wymagań kończy program kodem 1.
 - `scraper-results/product-images.zip` — archiwum do 1 GB, tworzone po spełnieniu wymagań, poza Git.
-- `scraper-results/sample-images/` — do 20 przykładowych zdjęć do repozytorium.
 - `scraper/logs/images.log` — log pobierania i błędów.
 
 Archiwum `product-images.zip` dodaj jako załącznik w GitHub Releases. Na czystym klonie pobierz je i odtwórz zdjęcia poleceniem, podając rzeczywisty adres załącznika:

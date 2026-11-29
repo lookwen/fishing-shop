@@ -43,11 +43,11 @@ Po uruchomieniu sklepu wykonaj w katalogu głównym repozytorium:
 python deploy/init-catalog.py
 ```
 
-Ta komenda konfiguruje polski sklep i checkout, sprawdza `scraper-results/products.json` według schematu scrapera, przygotowuje zdjęcia i importuje katalog do kontenera `shop`. Konfiguracja nie wymaga logowania do panelu administracyjnego. Kategorie zachowują źródłową hierarchię i przypisania, a gałęzie bez produktów są nieaktywne. Po udanym imporcie skrypt usuwa rozpoznane produkty demonstracyjne instalatora, ustawia menu na aktywne kategorie i odświeża indeks wyszukiwania. Produkty demonstracyjne powiązane z zamówieniami ukrywa i zachowuje w historii.
+Ta komenda konfiguruje polski sklep i zakup, sprawdza `scraper-results/products.json` według schematu scrapera, przygotowuje zdjęcia i importuje katalog do tego samego sklepu przez Webservice API (D2). Następnie włącza promocje oraz warianty (D3). Konfiguracja nie wymaga logowania do panelu administracyjnego. Kategorie zachowują źródłową hierarchię i przypisania, a gałęzie bez produktów są nieaktywne. Po udanym imporcie skrypt usuwa rozpoznane produkty demonstracyjne instalatora, ustawia menu na aktywne kategorie i odświeża indeks wyszukiwania. Produkty demonstracyjne powiązane z zamówieniami ukrywa i zachowuje w historii.
 
-Ponowne uruchomienie aktualizuje rekordy po identyfikatorach źródłowych i przypisuje zdjęcia po adresach URL w obrębie produktu. Import przywraca deterministyczny zapas od 0 do 10 sztuk dla prostych produktów i demonstracyjnych wariantów D3, więc ponowne uruchomienie zastępuje ręczne zmiany tych ilości. Produkt prosty lub wariant ze stanem 0 jest niedostępny do zamówienia. Po imporcie obecnego pliku 91 z 915 produktów ma łączny stan 0.
+Ponowne uruchomienie aktualizuje rekordy po identyfikatorach źródłowych i podmienia zdjęcia w istniejących pozycjach galerii produktu. Import przywraca deterministyczny zapas od 0 do 10 sztuk dla prostych produktów i demonstracyjnych wariantów D3, więc ponowne uruchomienie zastępuje ręczne zmiany tych ilości. Produkt prosty lub wariant ze stanem 0 jest niedostępny do zamówienia. Po imporcie obecnego pliku 91 z 915 produktów ma łączny stan 0.
 
-Inicjalizacja ustawia PLN i włącza podatki. PrestaShop przechowuje cenę netto wyliczoną z ceny brutto i stawki VAT. Przy braku stawki skrypt zachowuje podaną kwotę bez naliczania podatku i wykazuje taki rekord w raporcie. Obecny eksport podaje stawkę 23% dla wszystkich produktów. Wagi z eksportu są w kilogramach. Przy braku wagi PrestaShop używa technicznej wartości `0`, która oznacza brak wartości i jest zliczana w raporcie. W danych źródłowych wagę ma 17 produktów.
+Inicjalizacja ustawia PLN i włącza podatki. PrestaShop przechowuje cenę netto wyliczoną z ceny brutto i stawki VAT. Przy braku stawki skrypt zachowuje podaną kwotę bez naliczania podatku. Obecny eksport podaje stawkę 23% dla wszystkich produktów. Wagi z eksportu są w kilogramach. Przy braku wagi PrestaShop używa technicznej wartości `0`, która oznacza brak wartości. W danych źródłowych wagę ma 17 produktów.
 
 ### Promocje i warianty
 
@@ -68,6 +68,8 @@ Ustaw `CATALOG_IMAGES_ARCHIVE_URL` w `deploy/.env` na bezpośredni adres ZIP-a `
 
 Skrypt wymaga co najmniej jednego zdjęcia na produkt oraz dwóch dla co najmniej 50 produktów. Oryginały zapisywane w sklepie są JPEG-ami o dłuższym boku 800–1600 px i rozmiarze do 300 000 bajtów. PrestaShop dostaje też miniatury potrzebne do wyświetlania katalogu. Pełen zestaw zdjęć pozostaje w ignorowanych lokalnych katalogach, w wolumenie sklepu oraz w opcjonalnym archiwum wydania.
 
+W próbie z 28.11.2026 etap przygotowania zdjęć w importerze wystartował bez obu lokalnych katalogów ze zdjęciami. Pobrał ZIP z wydania `images-v1` (51 605 608 bajtów) i przygotował 965 poprawnych JPEG-ów dla 915 produktów. Każdy produkt miał zdjęcie, 50 produktów miało po dwa. Próba blokowała pobieranie pojedynczych zdjęć ze sklepu źródłowego, więc sprawdziła, że sam ZIP wystarcza do bieżącego eksportu.
+
 Konsola podaje liczbę przygotowanych zdjęć oraz liczniki rekordów utworzonych, zaktualizowanych i odrzuconych przez PrestaShop. Błędy wskazują etap lub źródłowy identyfikator produktu. Brak wymaganych zdjęć przerywa inicjalizację przed zapisem w sklepie. Błędy zapisu kończą komendę kodem 1. Po usunięciu przyczyny można uruchomić tę samą komendę i dokończyć zapis.
 
 ### Liczba produktów
@@ -82,7 +84,27 @@ Obecny eksport ma 918 unikalnych odkrytych adresów produktów i 915 poprawnych 
 
 Poprzedni zapis w repozytorium miał 916 poprawnych rekordów z 919 odkrytych. Powtórne przejście po menu i stronicowaniu z lokalnego cache odczytało 105 stron, 104 kategorie i 917 ofert. W porównaniu z bieżącym plikiem dwie oferty były tylko w cache, a trzy tylko w eksporcie. Obie listy łącznie obejmowały 920 identyfikatorów. W bieżącym eksporcie 12 kategorii głównych ma co najmniej dwie bezpośrednie podkategorie z produktami.
 
-Wyniki opisują katalog widoczny w zapisanych przebiegach scrapera. Potwierdzenie wyjątku W3 od progu 1000 wymaga pełnej aktualnej listy ze źródła, np. kompletnej mapy produktów, albo potwierdzenia liczby ofert przez Flyhouse. Inicjalizacja importuje 915 poprawnych rekordów i zgłasza liczbę poniżej progu.
+**Sprawdzenie progu W3, 28.11.2026.** Publiczna [mapa strony Flyhouse](https://flyhouse.pl/pl/mapa-strony) wymienia 105 kategorii i 28 producentów. Porównano ją z menu, które obejmowało 104 z tych kategorii. Przejrzano wszystkie te listy wraz z ich stronicowaniem oraz stronę główną i [nowe produkty](https://flyhouse.pl/pl/nowe-produkty). Łącznie odczytano 143 strony bez błędów pobierania. Oferty zliczono po unikalnym `data-id-product` z kart produktów, dzięki czemu warianty i powtórzenia między listami nie zwiększały wyniku.
+
+Listy kategorii zawierały **927 unikalnych produktów**. Listy producentów (923 produkty), nowości (7) i strona główna (50) nie dodały żadnego nowego identyfikatora. To pomiar publicznego katalogu na dzień próby i podstawa do zastosowania wyjątku W3 od progu 1000. Import nadal używa wcześniejszego, zapisanego eksportu z 915 poprawnymi rekordami i odpowiadającego mu ZIP-a.
+
+### Webservice API (D2) w tej samej instancji
+
+Zwykłe `python deploy/init-catalog.py` konfiguruje polski sklep, importuje kategorie i produkty przez HTTPS Webservice API, a następnie ustawia menu, indeks wyszukiwania, promocje i warianty D3 w tej samej bazie. Wystarczą opisane wcześniej komendy Compose i inicjalizacji. Skrypt odczytuje adres HTTPS oraz publiczny certyfikat z kontenera, więc działa także na innych portach ustawionych w Compose.
+
+Skrypt przekazuje lokalnemu procesowi klucz `PRESTASHOP_WEBSERVICE_KEY`. Domyślnie generuje go na czas inicjalizacji. Możesz podać własny nieużywany klucz (32 znaki alfanumeryczne) przez zmienną środowiskową albo ignorowany plik `deploy/.env`. Inicjalizacja sama tworzy tymczasowe konto, nadaje mu poniższe uprawnienia i usuwa je po zakończeniu. W panelu nie trzeba ręcznie włączać API ani zakładać klucza.
+
+| Zasoby | Metody |
+| --- | --- |
+| `categories`, `products` | GET, POST, PATCH |
+| `images` | POST, PUT |
+| `stock_availables` | PATCH |
+| `countries`, `languages` | GET |
+| `taxes`, `tax_rule_groups`, `tax_rules` | GET, POST |
+
+Importer aktualizuje rekordy według identyfikatorów źródłowych. W istniejącej bazie wykorzystuje także mapowania zapisane przez wcześniejszy importer, więc zachowuje dotychczasowe identyfikatory kategorii i produktów. Przy ponownym uruchomieniu drugi raport powinien pokazać zero pozycji utworzonych i odrzuconych. Zdjęcia pozostają przypisane do tych samych pozycji galerii, a istniejące warianty D3 zachowują identyfikatory. [Dokumentacja Webservice PrestaShop 8](https://devdocs.prestashop-project.org/8/webservice/tutorials/create-product-az/)
+
+Próba migracji starszej bazy przez nową ścieżkę zaktualizowała 23 produkty i 11 kategorii bez tworzenia duplikatów i bez odrzuceń. Finalizacja potwierdziła 20 promocji i 5 produktów z wariantami. Po imporcie zweryfikowano usunięcie tymczasowego klucza oraz przywrócenie automatycznego indeksowania. Próba migracji obejmowała rekordy potrzebne do D3.
 
 ## Weryfikacja witryny i dostawy
 
@@ -118,9 +140,8 @@ Get-Content -Raw deploy/tests/storefront_shipping.php |
 
 ### Wynik próby W3 i ograniczenia
 
-- Próba z 25.11.2026 na świeżych wolumenach zapisała 915 produktów, 104 kategorie i 965 zdjęć z opublikowanego ZIP-a, bez odrzuconych produktów. 50 produktów otrzymało dwa zdjęcia, a 92 miały zerowy stan magazynowy. Próg 1 000 wymaga potwierdzenia wyjątku dotyczącego wielkości katalogu źródłowego.
+- Próba z 25.11.2026 na świeżych wolumenach zapisała 915 produktów, 104 kategorie i 965 zdjęć z opublikowanego ZIP-a, bez odrzuconych produktów. 50 produktów otrzymało dwa zdjęcia, a 92 miały zerowy stan magazynowy. Podstawę wyjątku od progu 1000 opisano w sekcji [Liczba produktów](#liczba-produktów).
 - Oba scenariusze Playwright przeszły w 9,3 s w lokalnym Chrome w trybie headless. Test PHP potwierdził pięć przypadków dostawy, w tym opłaty na granicy 2 000 zł i blokadę koszyka ważącego ponad 50 kg.
-- Repozytorium zawiera 20 przykładowych zdjęć w `scraper-results/sample-images/`, zgodnie z dopuszczonym limitem próbek. Pełny zbiór zdjęć pozostaje poza Git.
 - W tej próbie komenda inicjalizacji zajęła 9 min 24 s, w tym pobranie ZIP-a, przygotowanie plików, import i indeksowanie. Compose osiągnął stan `healthy` na świeżych wolumenach przy wcześniej pobranych obrazach bazowych. Czasu komendy startowej nie mierzono. W PowerShell czas samej inicjalizacji zmierzysz przez `Measure-Command { python deploy/init-catalog.py | Out-Host }`.
 
 ## Zatrzymanie
