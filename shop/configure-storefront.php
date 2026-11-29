@@ -147,8 +147,17 @@ function storefrontPages(Db $db, int $shop, array $languages): void
     $productBlock = new LinkBlock(1, null, $shop);
     if ((int) $productBlock->id_hook === $hookId && ($productBlock->content['product'] ?? []) === ['prices-drop', 'new-products', 'best-sales']) {
         $productBlock->name = array_fill_keys($languages, 'Produkty');
-        $productBlock->custom_content = array_map('json_encode', $productBlock->custom_content ?: []);
-        storefrontCheck($productBlock->update(), 'Cannot translate the product links block.');
+        $productBlock->content['product'] = ['prices-drop', 'new-products'];
+        $homeLink = [
+            'title' => 'Popularne produkty',
+            'url' => Context::getContext()->shop->getBaseURI() . '#popularne-produkty',
+        ];
+        $customLinks = $productBlock->custom_content ?: [];
+        foreach ($languages as $language) {
+            $customLinks[$language][] = $homeLink;
+        }
+        $productBlock->custom_content = array_map('json_encode', $customLinks);
+        storefrontCheck($productBlock->update(), 'Cannot update the product links block.');
     }
     $footer->hookActionGeneralPageSave();
 

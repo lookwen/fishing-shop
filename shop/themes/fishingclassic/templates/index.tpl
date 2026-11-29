@@ -8,6 +8,8 @@
 {/block}
 
 {block name='hook_home'}
-  {hook h='displayHome' mod='ps_featuredproducts'}
+  <div id="popularne-produkty">
+    {hook h='displayHome' mod='ps_featuredproducts'}
+  </div>
   {hook h='displayHome' mod='ps_specials'}
 {/block}
