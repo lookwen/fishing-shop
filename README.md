@@ -2,6 +2,12 @@
 
 Lokalny sklep działa na PrestaShop 8.2.8 z PHP 8.1 i Apache, MySQL 8.0.46 oraz Mailpit. Przy pierwszym starcie PrestaShop instaluje się automatycznie z językiem polskim i konfiguracją dla Polski.
 
+## Skład zespołu
+Jan Paluch
+Jan Jarzębiński
+Wojciech Goike
+Myron Badyra
+
 ## Wymagania i konfiguracja
 
 Potrzebujesz Dockera z uruchomionym silnikiem dla kontenerów Linux, Docker Compose v2 i dostępu do Docker Hub. Compose używa obrazów `linux/amd64`. Na komputerze ARM silnik musi obsługiwać emulację tej architektury. Porty `8080`, `8443` i `8025` muszą być wolne na `127.0.0.1`.
