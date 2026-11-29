@@ -10,7 +10,7 @@ Myron Badyra
 
 ## Wymagania i konfiguracja
 
-Potrzebujesz Dockera z uruchomionym silnikiem dla kontenerów Linux, Docker Compose v2 i dostępu do Docker Hub. Compose używa obrazów `linux/amd64`. Na komputerze ARM silnik musi obsługiwać emulację tej architektury. Porty `8080`, `8443` i `8025` muszą być wolne na `127.0.0.1`.
+Potrzebujesz Dockera z uruchomionym silnikiem dla kontenerów Linux, Docker Compose v2 i dostępu do Docker Hub. Compose używa obrazów `linux/amd64`. Na komputerze ARM silnik musi obsługiwać emulację tej architektury. Porty `8080`, `8443` i `8025` muszą być wolne na `127.0.0.1`, a port `8443` również na `::1`. Mapowanie HTTPS na oba lokalne adresy usuwa opóźnienie połączeń API z `localhost` na Windows.
 
 Skopiuj `deploy/.env.example` do `deploy/.env`. Wpisz różne lokalne hasła w `MYSQL_ROOT_PASSWORD`, `MYSQL_PASSWORD` i `ADMIN_PASSWD`. `ADMIN_MAIL` i `ADMIN_PASSWD` określają konto administratora tworzone podczas pierwszej instalacji. Dla istniejących wolumenów zachowaj dotychczasowe dane dostępowe do bazy, a hasło administratora zmieniaj w panelu. Git ignoruje `deploy/.env`.
 
@@ -51,7 +51,7 @@ python deploy/init-catalog.py
 
 Ta komenda konfiguruje polski sklep i zakup, aktywuje motyw potomny Classic (D1), sprawdza `scraper-results/products.json` według schematu scrapera, przygotowuje zdjęcia i importuje katalog do tego samego sklepu przez Webservice API (D2). Następnie włącza promocje oraz warianty (D3). Konfiguracja nie wymaga logowania do panelu administracyjnego. Kategorie zachowują źródłową hierarchię i przypisania, a gałęzie bez produktów są nieaktywne. Po udanym imporcie skrypt usuwa rozpoznane produkty demonstracyjne instalatora, ustawia menu na aktywne kategorie i odświeża indeks wyszukiwania. Produkty demonstracyjne powiązane z zamówieniami ukrywa i zachowuje w historii.
 
-Ponowne uruchomienie aktualizuje rekordy po identyfikatorach źródłowych i podmienia zdjęcia w istniejących pozycjach galerii produktu. Import przywraca deterministyczny zapas od 0 do 10 sztuk dla prostych produktów i demonstracyjnych wariantów D3, więc ponowne uruchomienie zastępuje ręczne zmiany tych ilości. Produkt prosty lub wariant ze stanem 0 jest niedostępny do zamówienia. Po imporcie obecnego pliku 91 z 915 produktów ma łączny stan 0.
+Ponowne uruchomienie aktualizuje rekordy po identyfikatorach źródłowych i podmienia zdjęcia w istniejących pozycjach galerii produktu. Import przywraca deterministyczny zapas od 0 do 10 sztuk dla prostych produktów i demonstracyjnych wariantów D3, więc ponowne uruchomienie zastępuje ręczne zmiany tych ilości. Produkt prosty lub wariant ze stanem 0 jest niedostępny do zamówienia. Po imporcie obecnego pliku 91 z 915 produktów ma łączny stan 0. Zachowane produkty demonstracyjne instalatora i ich warianty mają zapas 0.
 
 Inicjalizacja ustawia PLN i włącza podatki. PrestaShop przechowuje cenę netto wyliczoną z ceny brutto i stawki VAT. Przy braku stawki skrypt zachowuje podaną kwotę bez naliczania podatku. Obecny eksport podaje stawkę 23% dla wszystkich produktów. Wagi z eksportu są w kilogramach. Przy braku wagi PrestaShop używa technicznej wartości `0`, która oznacza brak wartości. W danych źródłowych wagę ma 17 produktów.
 
@@ -151,7 +151,7 @@ npx --yes lighthouse@13.6.0 https://localhost:8443/ --only-categories=accessibil
 
 ### Test reguł dostawy
 
-Test reguł dostawy jest osobnym testem PHP wykonywanym na zainicjalizowanym sklepie. Sprawdza m.in. koszyki o wartości 2 000,00 i 2 000,01 zł oraz wadze 50 i 50,000001 kg, w tym odrzucenie przewoźnika zapasowego. Test wycofuje tymczasowe rekordy po zakończeniu.
+Test reguł dostawy jest osobnym testem PHP wykonywanym na zainicjalizowanym sklepie. Sprawdza m.in. koszyki o wartości 2 000,00 i 2 000,01 zł oraz wadze 50 i 50,000001 kg, w tym odrzucenie przewoźnika zapasowego. Test po zakończeniu usuwa utworzone produkty i koszyki, również przy błędzie.
 
 ```powershell
 Get-Content -Raw deploy/tests/storefront_shipping.php |
@@ -163,6 +163,7 @@ Get-Content -Raw deploy/tests/storefront_shipping.php |
 - Próba z 25.11.2026 na świeżych wolumenach zapisała 915 produktów, 104 kategorie i 965 zdjęć z opublikowanego ZIP-a, bez odrzuconych produktów. 50 produktów otrzymało dwa zdjęcia, a 92 miały zerowy stan magazynowy. Podstawę wyjątku od progu 1000 opisano w sekcji [Liczba produktów](#liczba-produktów).
 - Oba scenariusze Playwright przeszły w 9,3 s w lokalnym Chrome w trybie headless. Test PHP potwierdził pięć przypadków dostawy, w tym opłaty na granicy 2 000 zł i blokadę koszyka ważącego ponad 50 kg.
 - W tej próbie komenda inicjalizacji zajęła 9 min 24 s, w tym pobranie ZIP-a, przygotowanie plików, import i indeksowanie. Compose osiągnął stan `healthy` na świeżych wolumenach przy wcześniej pobranych obrazach bazowych. Czasu komendy startowej nie mierzono. W PowerShell czas samej inicjalizacji zmierzysz przez `Measure-Command { python deploy/init-catalog.py | Out-Host }`.
+- Próba z 29.11.2026 z importerem Webservice API i motywem Fishing Classic: start i inicjalizacja na pustych wolumenach, bez cache zdjęć, zajęły łącznie 6 min 24 s. Obrazy Dockera i zależności Pythona były już dostępne. Ponowny import nie utworzył duplikatów.
 
 ## Zatrzymanie
 

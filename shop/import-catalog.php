@@ -90,6 +90,10 @@ function removeDemoProducts(Db $db, int $shop): int
         }
         $product = new Product((int) $row['id_product'], false, null, $shop);
         if ($row['ordered']) {
+            foreach (Product::getProductAttributesIds((int) $product->id) as $combination) {
+                StockAvailable::setQuantity($product->id, (int) $combination['id_product_attribute'], 0, $shop, false);
+            }
+            StockAvailable::setQuantity($product->id, 0, 0, $shop, false);
             if ($product->active) {
                 $product->active = false;
                 requireResult($product->update(), "Cannot disable {$row['reference']}.");
