@@ -123,7 +123,7 @@ npx playwright install chromium
 cd ..
 ```
 
-Polecenie `npm --prefix tests test` uruchamia wszystkie zestawy. Domyślny adres sklepu to `https://localhost:8443/`, a Mailpit `http://localhost:8025`. Adres sklepu możesz zmienić zmienną `SHOP_URL`. Jeśli masz już Chrome lub Edge, możesz zamiast instalowania Chromium ustawić `PLAYWRIGHT_CHANNEL` odpowiednio na `chrome` lub `msedge`. Testy zakupu tworzą konta i zamówienia oraz zmniejszają stan magazynowy kupionych produktów.
+Polecenie `npm --prefix tests test` uruchamia wszystkie zestawy (w PowerShell możesz użyć `npm.cmd --prefix tests test`, jeśli system blokuje `npm.ps1`). Domyślny adres sklepu to `https://localhost:8443/`, a Mailpit `http://localhost:8025`. Adres sklepu możesz zmienić zmienną `SHOP_URL`. Na Windows, jeśli Chromium Playwright nie jest zainstalowany, konfiguracja automatycznie wybiera lokalny Chrome, a następnie Edge; w takim przypadku możesz pominąć instalację Chromium. Zmienna `PLAYWRIGHT_CHANNEL` jest opcjonalna i pozwala wymusić przeglądarkę, np. `chrome` lub `msedge`. Bez dostępnej przeglądarki wykonaj powyższą komendę instalacji Chromium. Testy zakupu tworzą konta i zamówienia oraz zmniejszają stan magazynowy kupionych produktów.
 
 Raport HTML trafia do `tests/playwright-report/`, a zrzuty po błędzie do `tests/test-results/`. Z katalogu głównego otworzysz raport poleceniem `node tests/node_modules/playwright/cli.js show-report tests/playwright-report`.
 
