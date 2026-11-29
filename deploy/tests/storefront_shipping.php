@@ -29,6 +29,7 @@ $taxGroup = (int) $db->getValue("SELECT r.id_tax_rules_group FROM `{$prefix}tax_
     WHERE r.id_country = $country AND r.id_state = 0 AND r.zipcode_from = '0' AND r.zipcode_to = '0'");
 checkShipping($taxGroup, 'Initialize the shop with the Polish VAT rules.');
 
+$fixtures = [];
 checkShipping($db->execute('START TRANSACTION'), 'Cannot start fixture transaction.');
 try {
     foreach ([
@@ -39,6 +40,7 @@ try {
         [1000.01, 25.01, 2, []],
     ] as [$price, $weight, $quantity, $expected]) {
         $product = new Product(null, false, null, $shop);
+        $fixtures[] = $product;
         $language = (int) $context->language->id;
         $product->name = [$language => 'Shipping test fixture'];
         $product->link_rewrite = [$language => 'shipping-test-fixture'];
@@ -52,6 +54,7 @@ try {
         StockAvailable::setQuantity((int) $product->id, 0, 2, $shop, false);
 
         $cart = new Cart();
+        $fixtures[] = $cart;
         $cart->id_shop = $shop;
         $cart->id_shop_group = (int) $context->shop->id_shop_group;
         $cart->id_currency = (int) $context->currency->id;
@@ -83,4 +86,9 @@ try {
     }
 } finally {
     $db->execute('ROLLBACK');
+    foreach (array_reverse($fixtures) as $fixture) {
+        if ($fixture->id) {
+            $fixture->delete();
+        }
+    }
 }

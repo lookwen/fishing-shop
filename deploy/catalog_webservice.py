@@ -4,12 +4,14 @@ import html
 import json
 import logging
 import re
+import socket
 import ssl
 import unicodedata
 from base64 import b64encode
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from hashlib import sha256
+from http.client import HTTPSConnection
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
@@ -29,6 +31,21 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
+class LocalhostHTTPSConnection(HTTPSConnection):
+    def connect(self):
+        if self.host.lower() == "localhost":
+            def connect_ipv4(address, *args, **kwargs):
+                return socket.create_connection(("127.0.0.1", address[1]), *args, **kwargs)
+
+            self._create_connection = connect_ipv4
+        super().connect()
+
+
+class LocalhostHTTPSHandler(HTTPSHandler):
+    def https_open(self, request):
+        return self.do_open(LocalhostHTTPSConnection, request, context=self._context)
+
+
 class Webservice:
     def __init__(self, url, key, ca_file=None):
         parsed = urlsplit(url)
@@ -46,7 +63,7 @@ class Webservice:
         self.base = url.rstrip("/") + "/api/"
         self.auth = "Basic " + b64encode(f"{key}:".encode("ascii")).decode("ascii")
         context = ssl.create_default_context(cafile=ca_file)
-        self.opener = build_opener(NoRedirect(), HTTPSHandler(context=context))
+        self.opener = build_opener(NoRedirect(), LocalhostHTTPSHandler(context=context))
 
     def request(self, method, endpoint, *, params=None, data=None, content_type=None):
         url = self.base + endpoint

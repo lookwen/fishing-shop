@@ -1,8 +1,38 @@
+import ssl
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 
 from deploy import catalog_webservice as ws
+
+
+@pytest.mark.parametrize("host,target", [("localhost", "127.0.0.1"), ("shop.example", "shop.example")])
+def test_https_transport_preserves_tls_hostname_and_only_remaps_localhost(monkeypatch, host, target):
+    addresses = []
+    tls_names = []
+    fake_socket = SimpleNamespace(setsockopt=lambda *args: None)
+
+    def connect(address, *args, **kwargs):
+        addresses.append(address)
+        return fake_socket
+
+    context = ssl.create_default_context()
+
+    def wrap_socket(sock, server_hostname):
+        assert sock is fake_socket
+        tls_names.append(server_hostname)
+        return sock
+
+    monkeypatch.setattr(ws.socket, "create_connection", connect)
+    monkeypatch.setattr(context, "wrap_socket", wrap_socket)
+    connection = ws.LocalhostHTTPSConnection(host, 8443, context=context)
+    connection.connect()
+
+    assert addresses == [(target, 8443)]
+    assert tls_names == [host]
+    assert context.check_hostname
+    assert context.verify_mode == ssl.CERT_REQUIRED
 
 
 def test_key_is_not_sent_over_http():
