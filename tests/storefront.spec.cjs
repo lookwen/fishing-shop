@@ -81,6 +81,10 @@ test('Polski katalog, menu, wyszukiwarka, stopka i CMS', async ({ page }) => {
   await expect(page.locator('body#search')).toBeVisible();
   await expect.poll(() => page.locator('#products .product-title a')
     .evaluateAll(links => links.map(link => new URL(link.href).pathname))).toContain(productPath);
+
+  await footer.getByRole('link', { name: 'Popularne produkty', exact: true }).click();
+  await expect(page).toHaveURL(/#popularne-produkty$/);
+  await assertImportedListing(page.locator('#popularne-produkty .product-title a'));
 });
 
 test('Rejestracja, logowanie, koszyk, pobranie i historia zamówienia', async ({ page, request }) => {

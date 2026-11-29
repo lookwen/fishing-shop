@@ -43,7 +43,7 @@ Po uruchomieniu sklepu wykonaj w katalogu głównym repozytorium:
 python deploy/init-catalog.py
 ```
 
-Ta komenda konfiguruje polski sklep i zakup, sprawdza `scraper-results/products.json` według schematu scrapera, przygotowuje zdjęcia i importuje katalog do tego samego sklepu przez Webservice API (D2). Następnie włącza promocje oraz warianty (D3). Konfiguracja nie wymaga logowania do panelu administracyjnego. Kategorie zachowują źródłową hierarchię i przypisania, a gałęzie bez produktów są nieaktywne. Po udanym imporcie skrypt usuwa rozpoznane produkty demonstracyjne instalatora, ustawia menu na aktywne kategorie i odświeża indeks wyszukiwania. Produkty demonstracyjne powiązane z zamówieniami ukrywa i zachowuje w historii.
+Ta komenda konfiguruje polski sklep i zakup, aktywuje motyw potomny Classic (D1), sprawdza `scraper-results/products.json` według schematu scrapera, przygotowuje zdjęcia i importuje katalog do tego samego sklepu przez Webservice API (D2). Następnie włącza promocje oraz warianty (D3). Konfiguracja nie wymaga logowania do panelu administracyjnego. Kategorie zachowują źródłową hierarchię i przypisania, a gałęzie bez produktów są nieaktywne. Po udanym imporcie skrypt usuwa rozpoznane produkty demonstracyjne instalatora, ustawia menu na aktywne kategorie i odświeża indeks wyszukiwania. Produkty demonstracyjne powiązane z zamówieniami ukrywa i zachowuje w historii.
 
 Ponowne uruchomienie aktualizuje rekordy po identyfikatorach źródłowych i podmienia zdjęcia w istniejących pozycjach galerii produktu. Import przywraca deterministyczny zapas od 0 do 10 sztuk dla prostych produktów i demonstracyjnych wariantów D3, więc ponowne uruchomienie zastępuje ręczne zmiany tych ilości. Produkt prosty lub wariant ze stanem 0 jest niedostępny do zamówienia. Po imporcie obecnego pliku 91 z 915 produktów ma łączny stan 0.
 
@@ -128,6 +128,20 @@ Uruchom `npm --prefix tests run test:storefront`. Testy sprawdzają katalog, wys
 ### Pełny zakup z fakturą VAT (W4)
 
 Uruchom `npm --prefix tests run test:checkout`. Test sprawdza dodawanie i usuwanie produktów, rejestrację klienta, wybór dostawy, płatność przy odbiorze, status zamówienia i pobranie faktury VAT. Fakturowanie włącza inicjalizacja sklepu. Test działa bez Mailpit.
+
+### Wygląd sklepu (D1)
+
+Wybraliśmy wariant A. Motyw [Fishing Classic](shop/themes/fishingclassic) odtwarza nagłówek, boczne menu, banery i kafle strony głównej Flyhouse. Logo i materiały promocyjne Flyhouse są użyte za zgodą i dostarczane z motywem jako lokalne pliki. Baner Orvis Ratio na komputerze otwiera kategorię Kołowrotki muchowe, a baner mobilny prowadzi do kategorii Wędki muchowe. Odnośniki w nagłówku prowadzą do lokalnych stron sklepu. Katalog, karta produktu i koszyk dziedziczą szablony Classic oraz style motywu potomnego. [Flyhouse](https://flyhouse.pl/pl/)
+
+Uruchom `npm --prefix tests run test:mobile` po starcie i inicjalizacji sklepu. Test przy szerokości 360 px sprawdza wczytanie i cel baneru, otwarcie menu z wyszukiwarką, przejście do kategorii, otwarcie karty produktu i dodanie go do koszyka. Weryfikuje też brak poziomego przepełnienia strony w każdym z tych widoków.
+
+Aby powtórzyć audyt strony głównej, użyj Node.js 22.19 lub nowszego oraz Chrome. Poniższy przykład zapisuje raport HTML w ignorowanym katalogu projektu. Flaga Chrome pozwala audytować lokalny adres z samopodpisanym certyfikatem.
+
+```sh
+npx --yes lighthouse@13.6.0 https://localhost:8443/ --only-categories=accessibility --form-factor=mobile --screenEmulation.mobile=true --screenEmulation.width=360 --screenEmulation.height=900 --screenEmulation.deviceScaleFactor=2 --chrome-flags="--headless --ignore-certificate-errors" --output=html --output-path=deploy/cache/lighthouse-d1.html
+```
+
+**Wynik z 29.11.2026.** Lighthouse 13.6.0 przy 360 × 900 px przyznał stronie głównej **100/100** w kategorii Accessibility. Próg D1 wynosi **85/100**. Pomiar wykonano w Chrome headless na lokalnym projekcie Compose z odtworzonym katalogiem.
 
 ### Test reguł dostawy
 

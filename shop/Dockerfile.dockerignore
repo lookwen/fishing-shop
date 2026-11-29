@@ -11,5 +11,8 @@
 !shop/modules/
 !shop/modules/fishingstorefront/
 !shop/modules/fishingstorefront/**
+!shop/themes/
+!shop/themes/fishingclassic/
+!shop/themes/fishingclassic/**
 !deploy/
 !deploy/init-shop.sh

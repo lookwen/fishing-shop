@@ -1,6 +1,8 @@
 <?php
 
 use PrestaShop\Module\LinkList\Model\LinkBlock;
+use PrestaShop\PrestaShop\Core\Addon\Theme\ThemeManagerBuilder;
+use Symfony\Component\Filesystem\Filesystem;
 
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -21,6 +23,19 @@ function storefrontSettings(array $settings): void
     foreach ($settings as $name => $value) {
         storefrontCheck(Configuration::updateValue($name, $value), "Cannot set $name.");
     }
+}
+
+function storefrontTheme(Context $context, Db $db): void
+{
+    $name = 'fishingclassic';
+    $files = new Filesystem();
+    $files->mirror(__DIR__ . '/' . $name, _PS_ALL_THEMES_DIR_ . $name, null, ['override' => true]);
+    if ($context->shop->theme_name !== $name) {
+        $manager = (new ThemeManagerBuilder($context, $db))->build();
+        storefrontCheck($manager->enable($name, true), 'Cannot enable Fishing Classic: ' . json_encode($manager->getErrors($name)));
+        $context->shop = new Shop((int) $context->shop->id);
+    }
+    $context->smarty->clearCompiledTemplate();
 }
 
 function storefrontCurrency(int $shop, array $languages): Currency
@@ -132,8 +147,17 @@ function storefrontPages(Db $db, int $shop, array $languages): void
     $productBlock = new LinkBlock(1, null, $shop);
     if ((int) $productBlock->id_hook === $hookId && ($productBlock->content['product'] ?? []) === ['prices-drop', 'new-products', 'best-sales']) {
         $productBlock->name = array_fill_keys($languages, 'Produkty');
-        $productBlock->custom_content = array_map('json_encode', $productBlock->custom_content ?: []);
-        storefrontCheck($productBlock->update(), 'Cannot translate the product links block.');
+        $productBlock->content['product'] = ['prices-drop', 'new-products'];
+        $homeLink = [
+            'title' => 'Popularne produkty',
+            'url' => Context::getContext()->shop->getBaseURI() . '#popularne-produkty',
+        ];
+        $customLinks = $productBlock->custom_content ?: [];
+        foreach ($languages as $language) {
+            $customLinks[$language][] = $homeLink;
+        }
+        $productBlock->custom_content = array_map('json_encode', $customLinks);
+        storefrontCheck($productBlock->update(), 'Cannot update the product links block.');
     }
     $footer->hookActionGeneralPageSave();
 
@@ -273,6 +297,7 @@ try {
     require_once _PS_ROOT_DIR_ . '/app/AppKernel.php';
     $kernel = new AppKernel(_PS_ENV_, _PS_MODE_DEV_);
     $kernel->boot();
+    storefrontTheme($context, $db);
 
     $purifierCache = _PS_CACHE_DIR_ . 'purifier';
     storefrontCheck(is_dir($purifierCache) || mkdir($purifierCache), 'Cannot create the HTML purifier cache directory.');

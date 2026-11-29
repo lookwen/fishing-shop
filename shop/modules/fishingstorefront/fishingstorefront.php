@@ -33,6 +33,7 @@ class FishingStorefront extends Module
             'displayFooterBefore', 'actionFilterDeliveryOptionList', 'actionFrontControllerInitAfter', 'actionEmailSendBefore',
             'actionPresentProduct', 'actionPresentProductListing', 'displayProductPriceBlock',
             'overrideLayoutTemplate', 'actionOutputHTMLBefore', 'actionProductSearchProviderRunQueryAfter',
+            'displayFishingHome',
         ] as $hook) {
             if (!$this->isRegisteredInHook($hook) && !$this->registerHook($hook)) {
                 return false;
@@ -208,6 +209,45 @@ class FishingStorefront extends Module
     private function getCatalogUrl(): string
     {
         return $this->context->link->getCategoryLink((int) Configuration::get('PS_HOME_CATEGORY'));
+    }
+
+    public function hookDisplayFishingHome(): string
+    {
+        $template = _PS_THEME_DIR_ . 'templates/_partials/fishing-home.tpl';
+        if (!is_file($template)) {
+            return '';
+        }
+        $root = (int) Configuration::get('PS_HOME_CATEGORY');
+        $categories = Category::getChildren(
+            $root, (int) $this->context->language->id, true, (int) $this->context->shop->id
+        );
+        $ids = array_column($categories, 'id_category', 'name');
+        $link = $this->context->link;
+        $tile = static function (string $image, string $title, string $category) use ($link, $ids, $root): array {
+            return ['image' => $image, 'title' => $title, 'url' => $link->getCategoryLink((int) ($ids[$category] ?? $root))];
+        };
+        $this->context->smarty->assign([
+            'fishing_slides' => [
+                $tile('ratio', 'Kołowrotki Orvis Ratio – zobacz kołowrotki muchowe', 'Kołowrotki muchowe'),
+                $tile('river', 'Wędkarstwo muchowe – przejdź do katalogu', ''),
+                $tile('lines', 'Linki muchowe – zobacz ofertę', 'Linki muchowe'),
+                $tile('rods', 'Wędki muchowe – zobacz ofertę', 'Wędki muchowe'),
+                $tile('pro', 'Wodery i odzież do brodzenia – zobacz ofertę', 'Wodery do brodzenia'),
+            ],
+            'fishing_departments' => [
+                $tile('category-rods', 'Wędki muchowe', 'Wędki muchowe'),
+                $tile('category-reels', 'Kołowrotki muchowe', 'Kołowrotki muchowe'),
+                $tile('category-waders', 'Spodniobuty', 'Wodery do brodzenia'),
+                $tile('category-accessories', 'Akcesoria', 'Akcesoria wędkarskie'),
+            ],
+            'fishing_promos' => [
+                $tile('waders', 'Wodery i odzież oddychająca', 'Wodery do brodzenia'),
+                $tile('casting', 'Nauka rzutów', 'Kursy rzutowe'),
+                ['image' => 'gallery', 'title' => 'O sklepie', 'url' => $link->getCMSLink((int) Configuration::get('FISHING_CMS_ABOUT'))],
+            ],
+        ]);
+
+        return $this->fetch('file:' . $template);
     }
 
     public function hookDisplayFooterBefore($params)
