@@ -42,7 +42,6 @@ services:
     ports:
       - "127.0.0.1:${SHOP_HTTP_PORT:-8080}:80"
       - "127.0.0.1:${SHOP_HTTPS_PORT:-8443}:443"
-      - "[::1]:${SHOP_HTTPS_PORT:-8443}:443"
     environment:
       DB_SERVER: db
       DB_NAME: ${MYSQL_DATABASE:-prestashop}

@@ -10,7 +10,7 @@ Myron Badyra
 
 ## Wymagania i konfiguracja
 
-Potrzebujesz Dockera z uruchomionym silnikiem dla kontenerów Linux, Docker Compose v2 i dostępu do Docker Hub. Compose używa obrazów `linux/amd64`. Na komputerze ARM silnik musi obsługiwać emulację tej architektury. Porty `8080`, `8443` i `8025` muszą być wolne na `127.0.0.1`, a port `8443` również na `::1`. Mapowanie HTTPS na oba lokalne adresy usuwa opóźnienie połączeń API z `localhost` na Windows.
+Potrzebujesz Dockera z uruchomionym silnikiem dla kontenerów Linux, Docker Compose v2 i dostępu do Docker Hub. Compose używa obrazów `linux/amd64`. Na komputerze ARM silnik musi obsługiwać emulację tej architektury. Porty `8080`, `8443` i `8025` muszą być wolne na `127.0.0.1`. Importer łączy się z `localhost` przez IPv4, zachowując sprawdzanie certyfikatu dla nazwy `localhost`; nie wymaga mapowania portu IPv6 w Dockerze.
 
 Skopiuj `deploy/.env.example` do `deploy/.env`. Wpisz różne lokalne hasła w `MYSQL_ROOT_PASSWORD`, `MYSQL_PASSWORD` i `ADMIN_PASSWD`. `ADMIN_MAIL` i `ADMIN_PASSWD` określają konto administratora tworzone podczas pierwszej instalacji. Dla istniejących wolumenów zachowaj dotychczasowe dane dostępowe do bazy, a hasło administratora zmieniaj w panelu. Git ignoruje `deploy/.env`.
 
