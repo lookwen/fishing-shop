@@ -18,9 +18,17 @@
 
 scraper-results/images/
 scraper-results/images-*/
+scraper-results/sample-images/
 playwright-report/
 test-results/
 
 .env
 .env.*
 !.env.example
+.venv
+
+scraper-results/product-images.zip
+scraper-results/product-images.tmp
+requirements_business.md
+
+deploy/backups/

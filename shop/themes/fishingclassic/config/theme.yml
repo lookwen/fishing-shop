@@ -1,0 +1,18 @@
+parent: classic
+name: fishingclassic
+display_name: Fishing Classic
+version: 1.0.0
+assets:
+  use_parent_assets: true
+  css:
+    all:
+      - id: fishingclassic
+        path: assets/css/fishing.css
+        media: all
+        priority: 200
+  js:
+    all:
+      - id: fishingclassic
+        path: assets/js/fishing.js
+        position: bottom
+        priority: 300

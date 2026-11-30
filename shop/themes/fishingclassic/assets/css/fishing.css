@@ -1,0 +1,170 @@
+:root {
+  --fh-ink: #222d38;
+  --fh-paper: #f4f3ee;
+  --fh-sand: #d6d0bd;
+  --fh-red: #8f0e0a;
+  --fh-olive: #566348;
+  --fh-hairline: #e6e4df;
+}
+
+body { color: var(--fh-ink); background: #fff; font-family: Poppins, 'Open Sans', Arial, sans-serif; }
+body a { color: var(--fh-red); }
+body a:hover { color: #65100d; }
+body :focus-visible { outline: 3px solid #345b8d; outline-offset: 2px; }
+.fishing-skip {
+  position: absolute; z-index: 1100; top: .5rem; left: .5rem;
+  transform: translateY(-180%); background: #fff; padding: .6rem 1rem;
+}
+.fishing-skip:focus { transform: none; }
+
+#header { box-shadow: none; }
+#header .fishing-header { margin: 0; padding: 0; border: 0; max-height: none; background: var(--fh-paper); }
+.fishing-header-inner {
+  display: grid; align-items: center; grid-template-columns: minmax(190px, .9fr) minmax(240px, 610px) minmax(190px, 1.1fr);
+  gap: clamp(12px, 2.5vw, 36px); max-width: 1600px; margin: auto;
+  min-height: 110px; padding: 12px 25px;
+}
+.fishing-logo { display: block; max-width: 100%; height: auto; mix-blend-mode: multiply; }
+.fishing-search #search_widget { float: none; width: 100%; min-width: 0; margin: 0; }
+#header #search_widget form { display: flex; width: 100%; }
+#header #search_widget form input[name="s"] {
+  width: 100%; min-width: 0; border: 2px solid #dfdbd6; background: #fff; border-radius: 24px 0 0 24px;
+  padding: 0 14px 0 24px; min-height: 42px; font-family: Arial, sans-serif; color: #242e37;
+}
+#header #search_widget form input[name="s"]::placeholder { color: #515451; opacity: 1; }
+#header #search_widget form button[type="submit"] {
+  position: static; display: grid; place-items: center; flex: 0 0 60px; padding: 0;
+  color: #fff; background: var(--fh-olive); border: 0; border-radius: 0 24px 24px 0;
+}
+#header #search_widget form button[type="submit"] i { position: static; color: inherit; }
+.fishing-account { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+#header .fishing-account .user-info, #header .fishing-account .blockcart { margin: 0; padding: 0; background: transparent; height: auto; }
+.fishing-account .user-info > a, .fishing-account .blockcart .header > a,
+.fishing-account .blockcart .header {
+  min-height: 42px; color: #171717; text-transform: uppercase; font-size: .7rem;
+}
+#header .fishing-account .material-icons {
+  display: grid; place-items: center; width: 36px; height: 36px;
+  font-size: 24px; color: #171717; border: 2px solid; border-radius: 50%; margin: 0 auto 4px;
+}
+#header .fishing-account .user-info > a, #header .fishing-account .blockcart .header {
+  display: block; text-align: center;
+}
+.fishing-utility {
+  display: flex; justify-content: center; align-items: center; background: var(--fh-sand);
+  min-height: 52px; font-weight: 600;
+}
+#header .fishing-utility a {
+  color: #212825; text-transform: uppercase; text-align: center; padding: 0 clamp(24px, 4.5vw, 64px);
+  border-right: 1px solid #7c7d70; line-height: 1;
+}
+#header .fishing-utility a:last-child { border: 0; }
+#header .fishing-catalog-nav {
+  padding: 4px 20px; background: #fff; border-bottom: 1px solid var(--fh-hairline);
+}
+#header .fishing-catalog-nav #_desktop_top_menu { margin: 0 auto; max-width: 1550px; }
+#header .fishing-catalog-nav .top-menu[data-depth="0"] { margin: 0; }
+#header .fishing-catalog-nav .top-menu a[data-depth="0"] { font-size: .8rem; text-transform: none; color: var(--fh-red); }
+
+#wrapper { background: #fff; box-shadow: none; padding-top: 24px; }
+#wrapper > .container { max-width: 1600px; width: 100%; }
+body#index #wrapper { padding-top: 32px; }
+.fishing-hero-grid { display: grid; grid-template-columns: minmax(180px, 20%) minmax(0, 1fr); gap: clamp(15px, 2vw, 29px); }
+.fishing-categories { position: relative; z-index: 12; }
+.fishing-categories h2 { font-size: 1.12rem; margin: 0 0 .4rem; text-transform: none; font-weight: 600; }
+.fishing-categories #_desktop_top_menu { padding: 0; float: none; margin: 0; }
+.fishing-categories #_desktop_top_menu > .top-menu { margin: 0; }
+.fishing-categories .top-menu > li { display: block; float: none; position: relative; }
+.fishing-categories .top-menu a[data-depth="0"] {
+  font-size: .96rem; font-weight: 500; padding: 2px 0; text-transform: none; display: block;
+  line-height: 1.35; color: var(--fh-red); white-space: normal;
+}
+.fishing-categories .top-menu .sub-menu {
+  width: 18rem; min-width: 0; left: 100%; top: 0; margin: 0; padding: 12px 18px; z-index: 20;
+}
+.fishing-categories .top-menu li:focus-within > .sub-menu { display: block !important; }
+.fishing-categories .top-menu .sub-menu ul[data-depth="1"] > li { float: none; margin: 0; }
+.fishing-categories .top-menu .sub-menu a { padding: 3px 0; color: var(--fh-red); text-transform: none; }
+.fishing-carousel { position: relative; align-self: start; min-width: 0; margin-top: 6px; }
+.fishing-slide { display: block; }
+.fishing-slide[hidden] { display: none; }
+.fishing-slide img { display: block; width: 100%; height: auto; aspect-ratio: 110 / 49; object-fit: cover; }
+.fishing-carousel-controls {
+  position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%);
+  display: flex; padding: 0 4px;
+}
+.fishing-carousel-controls button { display: grid; place-items: center; min-width: 24px; min-height: 28px; border: 0; background: transparent; padding: 0; cursor: pointer; }
+.fishing-carousel-controls span { display: block; width: 10px; height: 10px; border-radius: 50%; background: #8f0e0a; }
+.fishing-carousel-controls [aria-pressed="true"] span { background: var(--fh-olive); outline: 1px solid #424b38; }
+.fishing-promos, .fishing-department-list { display: grid; gap: clamp(15px, 2.7vw, 38px); }
+.fishing-promos { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 40px 0 28px; }
+.fishing-department-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fishing-tile { display: block; position: relative; color: #fff; }
+.fishing-tile img { display: block; width: 100%; height: auto; object-fit: cover; }
+.fishing-tile span {
+  position: absolute; bottom: 0; left: 0; right: 0; background: rgb(15 20 18 / 75%);
+  color: #fff; font-weight: 600; padding: clamp(12px, 2vw, 29px); line-height: 1.25;
+}
+.fishing-departments { margin: 28px 0 34px; text-align: center; }
+.fishing-departments h2, body#index .featured-products .products-section-title { text-transform: uppercase; font-size: 1.23rem; margin: 0 0 20px; font-weight: 700; }
+.product-miniature .thumbnail-container { border: 0; box-shadow: none; border-bottom: 1px solid var(--fh-hairline); }
+.product-miniature .product-title a { color: #363b39; font-weight: 600; text-transform: uppercase; }
+.product-miniature .price, .product-price .current-price { color: #161b18; }
+.product-miniature .product-price-and-shipping .regular-price { color: #5e635e; }
+.product-flags li.product-flag { background: #197495; color: #fff; }
+.product-flags li.product-flag.discount { background: var(--fh-red); }
+.btn-primary, .featured-products .all-product-link { background: var(--fh-olive); color: #fff; border-color: var(--fh-olive); }
+.btn-primary:hover, .btn-primary:focus, .featured-products .all-product-link:hover {
+  background: #394532; border-color: #394532; color: #fff;
+}
+.all-product-link { border-radius: 24px; padding: 10px 20px; }
+#footer { background: var(--fh-paper); border-top: 1px solid var(--fh-hairline); }
+#footer aside p { color: var(--fh-ink); }
+#footer aside a { text-decoration: underline; }
+
+@media (max-width: 767px) {
+  #header .fishing-header { background: #fff; }
+  .fishing-header-inner { display: block; min-height: 0; padding: 0 16px; }
+  .fishing-mobile { display: flex; align-items: center; gap: 9px; min-height: 95px; }
+  .fishing-mobile-logo { margin-right: auto; }
+  .fishing-mobile-logo img { display: block; width: clamp(100px, 39vw, 140px); height: auto; }
+  #header .fishing-mobile #menu-icon,
+  #header .fishing-mobile .blockcart .header,
+  #header .fishing-mobile .user-info > a:not(.logout) {
+    display: grid; place-items: center; color: #111; width: 36px; height: 36px; padding: 0;
+    border: 2px solid #171717; border-radius: 50%; background: #fff; margin: 0; position: relative;
+  }
+  #header .fishing-mobile .material-icons { margin: 0; padding: 0; font-size: 23px; }
+  #header .fishing-mobile #menu-icon i { display: none; }
+  #header .fishing-mobile #menu-icon::before {
+    content: ""; width: 16px; height: 2px; background: currentColor; box-shadow: 0 -5px, 0 5px;
+  }
+  #header .fishing-mobile .blockcart, #header .fishing-mobile .user-info { margin: 0; padding: 0; height: auto; background: transparent; }
+  #header .fishing-mobile .user-info a.logout { display: none; }
+  #header .fishing-mobile .cart-products-count {
+    position: absolute; right: -6px; bottom: -5px; padding: 1px 4px;
+    color: #fff; background: var(--fh-olive); font-size: .66rem; border-radius: 10px;
+  }
+  #header .fishing-mobile .blockcart:not(.active) .cart-products-count { display: none; }
+  #header .fishing-catalog-nav { padding: 0; border: 0; }
+  #mobile_top_menu_wrapper, #header #mobile_top_menu_wrapper { margin: 0; padding: 0 15px 12px; }
+  #mobile_top_menu_wrapper [data-fishing-search-mobile] { padding: 4px 0 10px; }
+  #mobile_top_menu_wrapper #search_widget { float: none; margin: 0; }
+  #mobile_top_menu_wrapper .top-menu a { overflow-wrap: anywhere; }
+  body#index #wrapper { padding-top: 0; }
+  .fishing-hero-grid { display: block; }
+  .fishing-categories, .fishing-promos { display: none; }
+  .fishing-carousel { margin: 0 -15px; }
+  .fishing-carousel-controls { position: static; transform: none; justify-content: center; }
+  .fishing-departments { margin: -4px 0 28px; }
+  .fishing-department-list { display: flex; overflow-x: auto; gap: 16px; scroll-snap-type: x mandatory; padding-bottom: 8px; }
+  .fishing-department-list .fishing-tile { flex: 0 0 calc((100% - 16px) / 2); scroll-snap-align: start; }
+  .fishing-department-list .fishing-tile span { padding: 12px 5px; }
+  body#index .featured-products .products { margin: 0 -6px; }
+  body#index .featured-products .products > .product { width: 50%; padding: 0 6px; }
+  body#index .featured-products .thumbnail-container { width: 100%; min-width: 0; }
+  body#index .featured-products .product-title { overflow-wrap: anywhere; }
+  #product .product-cover img, #product .product-images { max-width: 100%; }
+  #product .product-quantity { flex-wrap: wrap; }
+  .cart-item .product-line-grid { min-width: 0; }
+}
